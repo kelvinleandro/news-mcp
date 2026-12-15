@@ -39,6 +39,18 @@ _SOURCES = (
         url="https://www.cnnbrasil.com.br/",
         rss_url="https://admin.cnnbrasil.com.br/feed/",
     ),
+    NewsSource(
+        id="valor_economico",
+        name="Valor Econômico",
+        url="https://valor.globo.com/",
+        rss_url="https://pox.globo.com/rss/valor",
+    ),
+    NewsSource(
+        id="infomoney",
+        name="InfoMoney",
+        url="https://www.infomoney.com.br/",
+        rss_url="https://www.infomoney.com.br/feed/",
+    ),
 )
 
 

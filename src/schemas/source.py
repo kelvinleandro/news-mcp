@@ -10,6 +10,8 @@ SourceId: TypeAlias = Literal[
     "folha_spaulo",
     "uol",
     "cnn_brasil",
+    "valor_economico",
+    "infomoney",
 ]
 
 

@@ -7,7 +7,8 @@ def get_latest_news(source_id: SourceId) -> list[dict[str, str]]:
 
     Args:
         source_id: Source identifier. Supported values are ``diario_do_nordeste``,
-            ``g1_ce``, ``g1``, ``folha_spaulo``, ``uol``, and ``cnn_brasil``.
+            ``g1_ce``, ``g1``, ``folha_spaulo``, ``uol``, ``cnn_brasil``,
+            ``valor_economico``, and ``infomoney``.
 
     Returns:
         Up to 20 items, newest first. Each item contains its title, URL, and

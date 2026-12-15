@@ -14,6 +14,8 @@ class ListSourcesTests(unittest.TestCase):
                 {"id": "folha_spaulo", "name": "Folha de S.Paulo"},
                 {"id": "uol", "name": "UOL"},
                 {"id": "cnn_brasil", "name": "CNN Brasil"},
+                {"id": "valor_economico", "name": "Valor Econômico"},
+                {"id": "infomoney", "name": "InfoMoney"},
             ],
         )
 

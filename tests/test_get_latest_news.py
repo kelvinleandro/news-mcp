@@ -92,6 +92,64 @@ class GetLatestNewsTests(unittest.TestCase):
         self.assertEqual(result[0]["published_at"], "2026-12-15T13:57:15+00:00")
 
     @patch("src.adapters.rss_news_adapter.urlopen")
+    def test_parses_valor_economico_atom_subtitle(self, mock_urlopen) -> None:
+        mock_urlopen.return_value = BytesIO(
+            b"""<?xml version="1.0" encoding="UTF-8"?>
+            <rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0">
+              <channel>
+                <item>
+                  <title>Valor headline</title>
+                  <atom:subtitle>Valor summary</atom:subtitle>
+                  <link>https://valor.globo.com/news/1</link>
+                  <pubDate>Tue, 15 Dec 2026 14:10:00 -0000</pubDate>
+                </item>
+              </channel>
+            </rss>"""
+        )
+
+        result = get_latest_news("valor_economico")
+
+        self.assertEqual(
+            result,
+            [
+                {
+                    "title": "Valor headline",
+                    "url": "https://valor.globo.com/news/1",
+                    "published_at": "2026-12-15T14:10:00+00:00",
+                    "summary": "Valor summary",
+                }
+            ],
+        )
+
+    @patch("src.adapters.rss_news_adapter.urlopen")
+    def test_parses_infomoney_feed(self, mock_urlopen) -> None:
+        mock_urlopen.return_value = BytesIO(
+            b"""<?xml version="1.0" encoding="UTF-8"?>
+            <rss version="2.0">
+              <channel>
+                <item>
+                  <title>InfoMoney headline</title>
+                  <link>https://www.infomoney.com.br/news/1/</link>
+                  <pubDate>Tue, 15 Dec 2026 20:31:44 +0000</pubDate>
+                </item>
+              </channel>
+            </rss>"""
+        )
+
+        result = get_latest_news("infomoney")
+
+        self.assertEqual(
+            result,
+            [
+                {
+                    "title": "InfoMoney headline",
+                    "url": "https://www.infomoney.com.br/news/1/",
+                    "published_at": "2026-12-15T20:31:44+00:00",
+                }
+            ],
+        )
+
+    @patch("src.adapters.rss_news_adapter.urlopen")
     def test_parses_news_sitemap_format(self, mock_urlopen) -> None:
         mock_urlopen.return_value = BytesIO(
             """<?xml version="1.0"?>
