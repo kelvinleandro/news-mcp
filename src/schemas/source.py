@@ -1,7 +1,21 @@
+from typing import Literal, TypeAlias
+
 from pydantic import BaseModel, HttpUrl
 
 
+SourceId: TypeAlias = Literal[
+    "diario_do_nordeste",
+    "g1_ce",
+    "g1",
+    "folha_spaulo",
+    "uol",
+    "cnn_brasil",
+]
+
+
 class NewsSource(BaseModel):
-    id: str
+    id: SourceId
     name: str
     url: HttpUrl
+    rss_url: HttpUrl
+    rss_format: Literal["rss", "news_sitemap"] = "rss"

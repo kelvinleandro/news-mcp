@@ -1,9 +1,11 @@
 from fastmcp import FastMCP
 
+from src.tools.get_latest_news import get_latest_news
 from src.tools.list_sources import list_sources
 
 mcp = FastMCP("news-mcp")
 mcp.add_tool(list_sources)
+mcp.add_tool(get_latest_news)
 
 
 def main() -> None:
