@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from src.services.news_service import get_latest_news as fetch_latest_news
 from src.schemas.source import SourceId
 
@@ -24,7 +26,11 @@ def get_latest_news(source_id: SourceId) -> list[dict[str, str]]:
         item = {
             "title": article.title,
             "url": str(article.url),
-            "published_at": article.published_at.isoformat(),
+            "published_at": (
+                article.published_at.isoformat()
+                if isinstance(article.published_at, datetime)
+                else article.published_at
+            ),
         }
         if article.summary is not None:
             item["summary"] = article.summary

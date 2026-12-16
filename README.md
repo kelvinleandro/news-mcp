@@ -21,6 +21,14 @@ An MCP server for searching news portals.
 
 ## Run
 
+Install Chromium once for the G1 search adapter:
+
+```bash
+uv run playwright install chromium
+```
+
+Then start the server:
+
 ```bash
 uv run python -m src.server
 ```
@@ -46,6 +54,6 @@ This starts the server for development and launches MCP Inspector. Use the
 local Inspector UI to view the available tools and call them, for example
 `list_sources` or `get_latest_news`. Stop the process with `Ctrl+C`.
 
-`ScraperNewsAdapter` defines the abstract interface for future source-specific
+`ScraperNewsAdapter` defines the abstract interface for source-specific
 web scrapers: search and article extraction. Latest-news retrieval is handled
 separately by `RssNewsAdapter`.

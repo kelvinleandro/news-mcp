@@ -99,7 +99,7 @@ class RssNewsAdapter:
         else:
             articles = self._parse_rss(root)
 
-        articles.sort(key=lambda article: article.published_at, reverse=True)
+        articles.sort(key=_published_at_for_sort, reverse=True)
         return articles[:MAX_NEWS_ITEMS]
 
     def _parse_rss(self, root: ElementTree.Element) -> list[NewsArticle]:
@@ -204,6 +204,12 @@ def _parse_publication_date(value: str) -> datetime:
     if parsed.tzinfo is None:
         parsed = parsed.replace(tzinfo=timezone.utc)
     return parsed
+
+
+def _published_at_for_sort(article: NewsArticle) -> datetime:
+    if not isinstance(article.published_at, datetime):
+        raise TypeError("RSS articles must have a datetime publication date")
+    return article.published_at
 
 
 def _translate_portuguese_date(value: str) -> str:
