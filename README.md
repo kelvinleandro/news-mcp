@@ -39,6 +39,7 @@ The server provides these tools:
 
 - `list_sources`: List the news sources available to this server.
 - `get_latest_news`: Fetch the latest news from one supported source.
+- `search_news`: Search news from selected sources.
 
 <!-- NEWS_TOOLS_END -->
 
