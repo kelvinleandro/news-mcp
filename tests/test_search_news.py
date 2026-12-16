@@ -1,13 +1,20 @@
+import threading
 import unittest
 from email.message import Message
 from io import BytesIO
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
 
-from src.adapters.cnn_brasil_adapter import CnnBrasilAdapter
-from src.adapters.diario_do_nordeste_adapter import DiarioDoNordesteAdapter
-from src.adapters.g1_adapter import G1Adapter
-from src.adapters.scraper_news_adapter import ScraperNewsAdapter
+from src.adapters import (
+    CnnBrasilAdapter,
+    DiarioDoNordesteAdapter,
+    FolhaSPauloAdapter,
+    G1Adapter,
+    InfoMoneyAdapter,
+    MetropolesAdapter,
+    ScraperNewsAdapter,
+    ValorEconomicoAdapter,
+)
 from src.tools.search_news import search_news
 
 
@@ -103,7 +110,7 @@ class SearchNewsTests(unittest.TestCase):
 
     def test_rejects_sources_without_search_adapters(self) -> None:
         with self.assertRaisesRegex(ValueError, "not implemented for source"):
-            search_news("notícia", ["uol"])
+            search_news("notícia", ["unknown"])
 
     @patch("src.adapters.scraper_news_adapter.urlopen")
     def test_reports_results_without_publication_dates(self, mock_urlopen) -> None:
@@ -164,7 +171,7 @@ class SearchNewsTests(unittest.TestCase):
         )
         self.assertIsInstance(CnnBrasilAdapter(), ScraperNewsAdapter)
 
-    @patch("src.adapters.g1_adapter.sync_playwright")
+    @patch("src.adapters.globo_search_adapter.sync_playwright")
     def test_searches_g1_and_g1_ce_with_same_adapter(
         self, mock_sync_playwright
     ) -> None:
@@ -223,6 +230,254 @@ class SearchNewsTests(unittest.TestCase):
                 {"q": ["fortaleza ceará"]},
             )
         page.locator.assert_called_with("ul.results__list")
+
+    @patch("src.adapters.scraper_news_adapter.urlopen")
+    def test_searches_folha_spaulo_articles(self, mock_urlopen) -> None:
+        mock_urlopen.return_value = SearchResponse("""<ol data-list="" class="u-list-unstyled">
+              <li id="view-view" class="c-headline c-headline--newslist">
+                <div class="c-headline__wrapper">
+                  <div class="c-headline__content">
+                    <a href="https://c-level.folha.uol.com.br/ia/2026/12/ia-planejou-viagem.shtml">
+                      <h2 class="c-headline__title">
+                        IA planejou toda a minha viagem a Porto Rico. Veja como foi
+                      </h2>
+                      <p class="c-headline__standfirst">
+                        Pesquisa com mil viajantes dos <b>Estados</b> <b>Unidos</b>, 74% preferem reservar por conta própria.
+                      </p>
+                      <div style="clear: both;">
+                        <time class="c-headline__dateline" itemprop="datePublished" datetime="16.dez.2026 às 16h50">
+                          16.dez.2026 às 16h50
+                        </time>
+                      </div>
+                    </a>
+                  </div>
+                </div>
+              </li>
+            </ol>""".encode())
+
+        result = search_news("estados unidos", ["folha_spaulo"])
+
+        self.assertEqual(
+            result,
+            [
+                {
+                    "title": (
+                        "IA planejou toda a minha viagem a Porto Rico. Veja como foi"
+                    ),
+                    "url": "https://c-level.folha.uol.com.br/ia/2026/12/ia-planejou-viagem.shtml",
+                    "published_at": "2026-12-16T16:50:00-03:00",
+                    "summary": (
+                        "Pesquisa com mil viajantes dos Estados Unidos, "
+                        "74% preferem reservar por conta própria."
+                    ),
+                }
+            ],
+        )
+        request = mock_urlopen.call_args.args[0]
+        self.assertEqual(
+            parse_qs(urlparse(request.full_url).query),
+            {"q": ["estados unidos"], "site": ["todos"]},
+        )
+        self.assertIsInstance(FolhaSPauloAdapter(), ScraperNewsAdapter)
+        self.assertEqual(
+            FolhaSPauloAdapter().get_article(
+                "https://www1.folha.uol.com.br/noticia.shtml"
+            ),
+            "",
+        )
+
+    @patch("src.adapters.scraper_news_adapter.urlopen")
+    def test_searches_infomoney_articles(self, mock_urlopen) -> None:
+        mock_urlopen.return_value = SearchResponse(
+            """[
+              {
+                "title": {"rendered": "Minidólar (WDOF27) mantém viés de alta"},
+                "link": "https://www.infomoney.com.br/mercados/minidolar-wdof27/",
+                "date": "2026-12-16T07:11:00",
+                "excerpt": {"rendered": "<p>Contrato negocia próximo das médias móveis.</p>"}
+              }
+            ]""".encode()
+        )
+
+        result = search_news("bitcoin dólar", ["infomoney"])
+
+        self.assertEqual(
+            result,
+            [
+                {
+                    "title": "Minidólar (WDOF27) mantém viés de alta",
+                    "url": "https://www.infomoney.com.br/mercados/minidolar-wdof27/",
+                    "published_at": "2026-12-16T07:11:00-03:00",
+                    "summary": "Contrato negocia próximo das médias móveis.",
+                }
+            ],
+        )
+        request = mock_urlopen.call_args.args[0]
+        self.assertEqual(urlparse(request.full_url).path, "/wp-json/wp/v2/posts")
+        self.assertEqual(
+            parse_qs(urlparse(request.full_url).query),
+            {
+                "per_page": ["25"],
+                "orderby": ["modified"],
+                "order": ["desc"],
+                "search": ["bitcoin dólar"],
+                "status": ["publish"],
+                "context": ["view"],
+            },
+        )
+        self.assertIsInstance(InfoMoneyAdapter(), ScraperNewsAdapter)
+        self.assertEqual(
+            InfoMoneyAdapter().get_article(
+                "https://www.infomoney.com.br/mercados/minidolar-wdof27/"
+            ),
+            "",
+        )
+
+    @patch("src.adapters.globo_search_adapter.sync_playwright")
+    def test_searches_valor_economico_articles(self, mock_sync_playwright) -> None:
+        html = """<ul class="results__list">
+          <li class="widget widget--card widget--info"><div class="widget--info__text-container">
+            <a href="https://measures.globo.com/v1/click?c=busca&amp;u=https%3A%2F%2Fvalor.globo.com%2Ffinancas%2Fnoticia%2F2026%2F12%2F16%2Ffundo.ghtml">
+              <div class="widget--info__title">
+                Kinea inicia operação de fundo imobiliário
+              </div>
+              <p class="widget--info__description">
+                Operação ocorre em <em>Porto Alegre</em>.
+              </p>
+              <div class="widget--info__meta"><span>há 2 horas</span></div>
+            </a>
+          </div></li>
+        </ul>"""
+        browser = (
+            mock_sync_playwright.return_value.__enter__.return_value.chromium.launch.return_value
+        )
+        page = browser.new_page.return_value
+        page.content.return_value = html
+
+        result = search_news("Porto Alegre", ["valor_economico"])
+
+        self.assertEqual(
+            result,
+            [
+                {
+                    "title": "Kinea inicia operação de fundo imobiliário",
+                    "url": "https://valor.globo.com/financas/noticia/2026/12/16/fundo.ghtml",
+                    "published_at": "há 2 horas",
+                    "summary": "Operação ocorre em Porto Alegre.",
+                }
+            ],
+        )
+        self.assertIsInstance(ValorEconomicoAdapter(), ScraperNewsAdapter)
+        called_url = page.goto.call_args.args[0]
+        self.assertEqual(urlparse(called_url).netloc, "valor.globo.com")
+        self.assertEqual(
+            parse_qs(urlparse(called_url).query),
+            {"q": ["Porto Alegre"], "species": ["noticias"]},
+        )
+        page.locator.assert_called_with("ul.results__list")
+
+    @patch("src.adapters.metropoles_adapter.sync_playwright")
+    def test_searches_metropoles_articles(self, mock_sync_playwright) -> None:
+        html = """<div class="gsc-expansionArea">
+          <div class="gsc-webResult gsc-result">
+            <div class="gsc-thumbnail-inside">
+              <div class="gs-title">
+                <a class="gs-title" href="https://www.metropoles.com/author/deivid-souza" data-ctorig="https://www.metropoles.com/author/deivid-souza">Deivid Souza - Metrópoles</a>
+              </div>
+            </div>
+            <div class="gs-snippet">Imagem colorida de maços de notas de <b>dólar</b> norte-<b>americano</b>.</div>
+          </div>
+          <div class="gsc-webResult gsc-result">
+            <div class="gsc-thumbnail-inside">
+              <div class="gs-title">
+                <a class="gs-title" href="https://www.metropoles.com/brasil/dolar-nesta-terca" data-ctorig="https://www.metropoles.com/brasil/dolar-nesta-terca">Com ata do Copom, dólar fecha em estabilidade</a>
+              </div>
+            </div>
+            <div class="gs-snippet">há 1 dia ... Notas de <b>dólar</b> norte-<b>americano</b> sobem com cautela externa.</div>
+          </div>
+          <div class="gsc-webResult gsc-result">
+            <div class="gsc-thumbnail-inside">
+              <div class="gs-title">
+                <a class="gs-title" href="https://www.metropoles.com/brasil/juros-eua" data-ctorig="https://www.metropoles.com/brasil/juros-eua">Como a taxa de juros nos EUA pressiona o Brasil</a>
+              </div>
+            </div>
+            <div class="gs-snippet">10 de dez. de 2026 ... Impacto no câmbio e no <b>dólar</b>.</div>
+          </div>
+        </div>"""
+        browser = (
+            mock_sync_playwright.return_value.__enter__.return_value.chromium.launch.return_value
+        )
+        page = browser.new_page.return_value
+        page.content.return_value = html
+
+        result = search_news("dólar americano", ["metropoles"])
+
+        self.assertEqual(
+            result,
+            [
+                {
+                    "title": "Com ata do Copom, dólar fecha em estabilidade",
+                    "url": "https://www.metropoles.com/brasil/dolar-nesta-terca",
+                    "published_at": "há 1 dia",
+                    "summary": "Notas de dólar norte-americano sobem com cautela externa.",
+                },
+                {
+                    "title": "Como a taxa de juros nos EUA pressiona o Brasil",
+                    "url": "https://www.metropoles.com/brasil/juros-eua",
+                    "published_at": "2026-12-10T00:00:00-03:00",
+                    "summary": "Impacto no câmbio e no dólar.",
+                },
+            ],
+        )
+        self.assertIsInstance(MetropolesAdapter(), ScraperNewsAdapter)
+        called_url = page.goto.call_args.args[0]
+        self.assertEqual(urlparse(called_url).path, "/search")
+        self.assertEqual(
+            parse_qs(urlparse(called_url).query),
+            {"q": ["dólar americano"]},
+        )
+
+    def test_searches_multiple_sources_in_parallel(self) -> None:
+        barrier = threading.Barrier(2, timeout=2)
+
+        def make_fake_adapter(title: str, url: str):
+            class FakeAdapter(ScraperNewsAdapter):
+                def search(self, query: str):
+                    barrier.wait()
+                    from src.schemas.news import NewsArticle
+
+                    return [
+                        NewsArticle(
+                            title=f"{title}: {query}",
+                            url=url,
+                            published_at="2026-12-16T12:00:00-03:00",
+                        )
+                    ]
+
+                def get_article(self, url: str) -> str:
+                    return ""
+
+            return FakeAdapter
+
+        fake_adapters = {
+            "cnn_brasil": make_fake_adapter(
+                "CNN", "https://www.cnnbrasil.com.br/noticia-1"
+            ),
+            "folha_spaulo": make_fake_adapter(
+                "Folha", "https://www1.folha.uol.com.br/noticia-1"
+            ),
+        }
+        with patch.dict(
+            "src.services.search_news_service._SEARCH_ADAPTERS",
+            fake_adapters,
+            clear=True,
+        ):
+            results = search_news("economia", ["cnn_brasil", "folha_spaulo"])
+
+        self.assertEqual(
+            [item["title"] for item in results],
+            ["CNN: economia", "Folha: economia"],
+        )
 
 
 if __name__ == "__main__":

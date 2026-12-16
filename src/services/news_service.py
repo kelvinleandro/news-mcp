@@ -1,4 +1,4 @@
-from src.adapters.rss_news_adapter import RssNewsAdapter
+from src.adapters import RssNewsAdapter
 from src.schemas.news import NewsArticle
 from src.schemas.source import SourceId
 from src.services.source_service import list_sources

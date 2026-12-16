@@ -8,7 +8,7 @@ SourceId: TypeAlias = Literal[
     "g1_ce",
     "g1",
     "folha_spaulo",
-    "uol",
+    "metropoles",
     "cnn_brasil",
     "valor_economico",
     "infomoney",

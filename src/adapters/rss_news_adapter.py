@@ -118,6 +118,9 @@ class RssNewsAdapter:
         for index, item in enumerate(channel, start=1):
             if _local_name(item.tag) != "item":
                 continue
+            summary = _child_text(item, "subtitle")
+            if not summary and self.source.id == "metropoles":
+                summary = _child_text(item, "description")
             articles.append(
                 _make_article(
                     source_id=self.source.id,
@@ -125,7 +128,7 @@ class RssNewsAdapter:
                     title=_child_text(item, "title"),
                     url=_child_text(item, "link"),
                     publication_date=_child_text(item, "pubDate"),
-                    summary=_child_text(item, "subtitle"),
+                    summary=summary,
                 )
             )
         return articles

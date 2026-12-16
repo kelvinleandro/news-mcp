@@ -45,23 +45,49 @@ class GetLatestNewsTests(unittest.TestCase):
         )
 
     @patch("src.adapters.rss_news_adapter.urlopen")
-    def test_cleans_uol_cdata_and_parses_portuguese_date(self, mock_urlopen) -> None:
+    def test_cleans_cdata_and_parses_portuguese_date(self, mock_urlopen) -> None:
         mock_urlopen.return_value = FeedResponse(
             """<?xml version="1.0"?>
             <rss><channel><item>
               <title><![CDATA[ Países da UE dão aval à ampliação ]]></title>
-              <link><![CDATA[ https://noticias.uol.com.br/news/1.htm ]]></link>
+              <link><![CDATA[ https://www.folha.uol.com.br/news/1.htm ]]></link>
               <pubDate>Ter, 15 Dez 2026 11:01:25 -0200</pubDate>
             </item></channel></rss>""".encode("iso-8859-1"),
             charset="ISO-8859-1",
         )
 
-        result = get_latest_news("uol")
+        result = get_latest_news("folha_spaulo")
 
         self.assertEqual(result[0]["title"], "Países da UE dão aval à ampliação")
-        self.assertEqual(result[0]["url"], "https://noticias.uol.com.br/news/1.htm")
+        self.assertEqual(result[0]["url"], "https://www.folha.uol.com.br/news/1.htm")
         self.assertEqual(result[0]["published_at"], "2026-12-15T11:01:25-02:00")
         self.assertNotIn("summary", result[0])
+
+    @patch("src.adapters.rss_news_adapter.urlopen")
+    def test_parses_metropoles_feed_with_description(self, mock_urlopen) -> None:
+        mock_urlopen.return_value = BytesIO(
+            b"""<?xml version="1.0" encoding="UTF-8"?>
+            <rss version="2.0"><channel><item>
+              <title>Metropoles headline</title>
+              <link>https://www.metropoles.com/brasil/noticia-1</link>
+              <pubDate>Wed, 16 Dec 2026 21:27:36 +0000</pubDate>
+              <description>Resumo da noticia do Metropoles</description>
+            </item></channel></rss>"""
+        )
+
+        result = get_latest_news("metropoles")
+
+        self.assertEqual(
+            result,
+            [
+                {
+                    "title": "Metropoles headline",
+                    "url": "https://www.metropoles.com/brasil/noticia-1",
+                    "published_at": "2026-12-16T21:27:36+00:00",
+                    "summary": "Resumo da noticia do Metropoles",
+                }
+            ],
+        )
 
     @patch("src.adapters.rss_news_adapter.urlopen")
     def test_parses_folha_date_without_weekday(self, mock_urlopen) -> None:

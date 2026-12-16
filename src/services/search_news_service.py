@@ -1,16 +1,27 @@
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 
-from src.adapters.scraper_news_adapter import ScraperNewsAdapter
-from src.adapters.diario_do_nordeste_adapter import DiarioDoNordesteAdapter
-from src.adapters.cnn_brasil_adapter import CnnBrasilAdapter
-from src.adapters.g1_adapter import G1Adapter
+from src.adapters import (
+    CnnBrasilAdapter,
+    DiarioDoNordesteAdapter,
+    FolhaSPauloAdapter,
+    G1Adapter,
+    InfoMoneyAdapter,
+    MetropolesAdapter,
+    ScraperNewsAdapter,
+    ValorEconomicoAdapter,
+)
 from src.schemas.news import NewsArticle
 from src.schemas.source import SourceId
 
 _SEARCH_ADAPTERS: dict[SourceId, Callable[[], ScraperNewsAdapter]] = {
     "diario_do_nordeste": DiarioDoNordesteAdapter,
     "cnn_brasil": CnnBrasilAdapter,
+    "folha_spaulo": FolhaSPauloAdapter,
+    "infomoney": InfoMoneyAdapter,
+    "metropoles": MetropolesAdapter,
+    "valor_economico": ValorEconomicoAdapter,
     "g1": partial(G1Adapter, "g1"),
     "g1_ce": partial(G1Adapter, "g1_ce"),
 }
@@ -37,8 +48,15 @@ def search_news(
         unsupported = ", ".join(unsupported_sources)
         raise ValueError(f"Search is not implemented for source ID(s): {unsupported}")
 
+    cleaned_query = query.strip()
+    if len(selected_sources) == 1:
+        return _SEARCH_ADAPTERS[selected_sources[0]]().search(cleaned_query)
+
+    def _search_source(source_id: SourceId) -> list[NewsArticle]:
+        return _SEARCH_ADAPTERS[source_id]().search(cleaned_query)
+
     articles = []
-    for source_id in selected_sources:
-        adapter = _SEARCH_ADAPTERS[source_id]()
-        articles.extend(adapter.search(query.strip()))
+    with ThreadPoolExecutor(max_workers=len(selected_sources)) as executor:
+        for source_articles in executor.map(_search_source, selected_sources):
+            articles.extend(source_articles)
     return articles

@@ -12,7 +12,7 @@ class ListSourcesTests(unittest.TestCase):
                 {"id": "g1_ce", "name": "G1 Ceará"},
                 {"id": "g1", "name": "G1"},
                 {"id": "folha_spaulo", "name": "Folha de S.Paulo"},
-                {"id": "uol", "name": "UOL"},
+                {"id": "metropoles", "name": "Metrópoles"},
                 {"id": "cnn_brasil", "name": "CNN Brasil"},
                 {"id": "valor_economico", "name": "Valor Econômico"},
                 {"id": "infomoney", "name": "InfoMoney"},

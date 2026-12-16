@@ -12,7 +12,7 @@ An MCP server for searching news portals.
 | G1 Ceará | [https://g1.globo.com/ce/ceara/](https://g1.globo.com/ce/ceara/) |
 | G1 | [https://g1.globo.com/](https://g1.globo.com/) |
 | Folha de S.Paulo | [https://www.folha.uol.com.br/](https://www.folha.uol.com.br/) |
-| UOL | [https://www.uol.com.br/](https://www.uol.com.br/) |
+| Metrópoles | [https://www.metropoles.com/](https://www.metropoles.com/) |
 | CNN Brasil | [https://www.cnnbrasil.com.br/](https://www.cnnbrasil.com.br/) |
 | Valor Econômico | [https://valor.globo.com/](https://valor.globo.com/) |
 | InfoMoney | [https://www.infomoney.com.br/](https://www.infomoney.com.br/) |
@@ -21,7 +21,7 @@ An MCP server for searching news portals.
 
 ## Run
 
-Install Chromium once for the G1 search adapter:
+Install Chromium once for the G1, Valor Econômico, and Metrópoles search adapters:
 
 ```bash
 uv run playwright install chromium

@@ -1,4 +1,6 @@
+import json
 from abc import ABC, abstractmethod
+from typing import Any
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
@@ -11,10 +13,22 @@ class ScraperNewsAdapter(ABC):
     """Base contract for source-specific adapters that scrape news websites."""
 
     def _fetch_html(self, url: str, purpose: str) -> str:
+        return self._fetch_text(url, purpose, accept="text/html")
+
+    def _fetch_json(self, url: str, purpose: str) -> Any:
+        raw = self._fetch_text(url, purpose, accept="application/json")
+        try:
+            return json.loads(raw)
+        except json.JSONDecodeError as error:
+            raise RuntimeError(
+                f"Invalid JSON when trying to {purpose}: {error}"
+            ) from error
+
+    def _fetch_text(self, url: str, purpose: str, accept: str) -> str:
         request = Request(
             url,
             headers={
-                "Accept": "text/html",
+                "Accept": accept,
                 "User-Agent": "news-mcp/0.1.0",
             },
         )

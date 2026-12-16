@@ -28,10 +28,10 @@ _SOURCES = (
         rss_url="https://feeds.folha.uol.com.br/emcimadahora/rss091.xml",
     ),
     NewsSource(
-        id="uol",
-        name="UOL",
-        url="https://www.uol.com.br/",
-        rss_url="https://rss.uol.com.br/feed/noticias.xml",
+        id="metropoles",
+        name="Metrópoles",
+        url="https://www.metropoles.com/",
+        rss_url="https://www.metropoles.com/feed",
     ),
     NewsSource(
         id="cnn_brasil",
