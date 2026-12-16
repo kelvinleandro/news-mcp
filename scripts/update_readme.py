@@ -35,11 +35,26 @@ def generate_sources_markdown() -> str:
 async def generate_tools_list() -> str:
     tools = await mcp.list_tools()
 
-    lines = ["The server provides these tools:", ""]
+    lines = [
+        "## Tools",
+        "",
+        "| Tool | Description |",
+        "| --- | --- |",
+    ]
     for tool in tools:
-        lines.append(f"- `{tool.name}`: {tool.description}")
+        description = _format_table_cell(tool.description or "")
+        lines.append(f"| `{tool.name}` | {description} |")
 
     return "\n".join(lines)
+
+
+def _format_table_cell(text: str) -> str:
+    paragraphs = [
+        " ".join(paragraph.split())
+        for paragraph in text.strip().split("\n\n")
+        if paragraph.strip()
+    ]
+    return "<br><br>".join(paragraphs).replace("|", "\\|")
 
 
 def replace_section(
