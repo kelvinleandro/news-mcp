@@ -38,8 +38,23 @@ uv run python -m src.server
 The server provides these tools:
 
 - `list_sources`: List the news sources available to this server.
+
+Returns each supported source with its stable `id` and display `name`.
+Pass a returned ID to tools that require a source.
 - `get_latest_news`: Fetch the latest news from one supported source.
-- `search_news`: Search news from selected sources.
+
+Returns up to 20 items, newest first. Each item includes its title, URL,
+publication date in ISO 8601 format, and summary when available.
+
+Fails if `source_id` is unsupported or if the source feed cannot be fetched
+or parsed.
+- `search_news`: Search news across selected sources in parallel.
+
+Returns matching items with title, URL, publication date (ISO 8601 or
+relative text when available), and summary when available.
+
+Fails if the query is empty, no source IDs are provided, a source is
+unsupported, or a search page cannot be fetched or parsed.
 
 <!-- NEWS_TOOLS_END -->
 
