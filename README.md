@@ -14,6 +14,8 @@ An MCP server for searching news portals.
 | Folha de S.Paulo | [https://www.folha.uol.com.br/](https://www.folha.uol.com.br/) |
 | UOL | [https://www.uol.com.br/](https://www.uol.com.br/) |
 | CNN Brasil | [https://www.cnnbrasil.com.br/](https://www.cnnbrasil.com.br/) |
+| Valor Econômico | [https://valor.globo.com/](https://valor.globo.com/) |
+| InfoMoney | [https://www.infomoney.com.br/](https://www.infomoney.com.br/) |
 
 <!-- NEWS_SOURCES_END -->
 
@@ -24,6 +26,11 @@ uv run python -m src.server
 ```
 
 <!-- NEWS_TOOLS_START -->
+
+The server provides these tools:
+
+- `list_sources`: List the news sources available to this server.
+- `get_latest_news`: Fetch the latest news from one supported source.
 
 <!-- NEWS_TOOLS_END -->
 
