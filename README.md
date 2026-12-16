@@ -4,6 +4,19 @@ An MCP server for searching news portals.
 
 <!-- NEWS_SOURCES_START -->
 
+## News sources
+
+| Name | Website |
+| --- | --- |
+| Diário do Nordeste | [https://diariodonordeste.verdesmares.com.br/](https://diariodonordeste.verdesmares.com.br/) |
+| G1 Ceará | [https://g1.globo.com/ce/ceara/](https://g1.globo.com/ce/ceara/) |
+| G1 | [https://g1.globo.com/](https://g1.globo.com/) |
+| Folha de S.Paulo | [https://www.folha.uol.com.br/](https://www.folha.uol.com.br/) |
+| UOL | [https://www.uol.com.br/](https://www.uol.com.br/) |
+| CNN Brasil | [https://www.cnnbrasil.com.br/](https://www.cnnbrasil.com.br/) |
+| Valor Econômico | [https://valor.globo.com/](https://valor.globo.com/) |
+| InfoMoney | [https://www.infomoney.com.br/](https://www.infomoney.com.br/) |
+
 <!-- NEWS_SOURCES_END -->
 
 ## Run
