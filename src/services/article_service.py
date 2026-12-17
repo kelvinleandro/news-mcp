@@ -1,10 +1,12 @@
 from collections.abc import Callable
+from functools import partial
 from urllib.parse import urlsplit
 
 from src.adapters import (
     CnnBrasilAdapter,
     DiarioDoNordesteAdapter,
     FolhaSPauloAdapter,
+    G1Adapter,
     ScraperNewsAdapter,
 )
 
@@ -12,6 +14,7 @@ _ARTICLE_ADAPTERS: dict[str, Callable[[], ScraperNewsAdapter]] = {
     "cnnbrasil.com.br": CnnBrasilAdapter,
     "diariodonordeste.verdesmares.com.br": DiarioDoNordesteAdapter,
     "folha.uol.com.br": FolhaSPauloAdapter,
+    "g1.globo.com": partial(G1Adapter, "g1"),
 }
 
 

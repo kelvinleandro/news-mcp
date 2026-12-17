@@ -164,6 +164,49 @@ class GetArticleTests(unittest.TestCase):
         self.assertNotIn("Publicidade indesejada", result)
         self.assertNotIn("Player", result)
 
+    @patch("src.adapters.scraper_news_adapter.urlopen")
+    def test_extracts_g1_article_as_markdown(self, mock_urlopen) -> None:
+        mock_urlopen.return_value = HtmlResponse(
+            """<html>
+              <div class="mc-article-header">
+                <h1>Guerra de liminares no STF</h1>
+                <h2>Ministro pede sessão extraordinária.</h2>
+                <p class="content-publication-data__from">Por Márcio Falcão, TV Globo — Brasília</p>
+                <p class="content-publication-data__updated">17/12/2026 16h51 Atualizado 17/12/2026</p>
+              </div>
+              <div class="mc-article-body">
+                <div class="mc-column content-text">
+                  <p>Primeiro parágrafo da <strong>matéria</strong>.</p>
+                </div>
+                <div class="content-ads"><p>Anúncio G1</p></div>
+                <div class="mc-column content-text">
+                  <h2>Entenda o caso</h2>
+                  <p>Segundo parágrafo com <a href="https://example.com">link</a>.</p>
+                </div>
+                <script>console.log("ignore")</script>
+              </div>
+            </html>""".encode()
+        )
+
+        result = get_article(
+            "https://g1.globo.com/politica/noticia/2026/12/17/liminares.ghtml"
+        )
+
+        self.assertEqual(
+            result,
+            (
+                "# Guerra de liminares no STF\n\n"
+                "Ministro pede sessão extraordinária.\n\n"
+                "Por Márcio Falcão, TV Globo — Brasília\n\n"
+                "17/12/2026 16h51 Atualizado 17/12/2026\n\n"
+                "Primeiro parágrafo da **matéria**.\n\n"
+                "## Entenda o caso\n\n"
+                "Segundo parágrafo com [link](https://example.com)."
+            ),
+        )
+        self.assertNotIn("Anúncio G1", result)
+        self.assertNotIn("console.log", result)
+
     def test_rejects_invalid_url(self) -> None:
         with self.assertRaisesRegex(ValueError, "Invalid article URL"):
             get_article("not-a-url")
