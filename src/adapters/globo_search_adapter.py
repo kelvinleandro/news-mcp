@@ -2,6 +2,7 @@ import re
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 from bs4 import BeautifulSoup, Tag
+from markdownify import markdownify
 from playwright.sync_api import (
     Error as PlaywrightError,
     TimeoutError as PlaywrightTimeoutError,
@@ -83,7 +84,73 @@ class GloboSearchAdapter(ScraperNewsAdapter):
         return articles
 
     def get_article(self, url: str) -> str:
-        return ""
+        html = self._fetch_html(url, f"fetch {self.source_name} article {url!r}")
+        soup = BeautifulSoup(html, "html.parser")
+
+        header = (
+            soup.select_one(".mc-article-header")
+            or soup.select_one(".content-head")
+            or soup
+        )
+        title_element = (
+            header.select_one("h1.content-head__title")
+            or header.find("h1")
+            or soup.select_one("h1.content-head__title")
+            or soup.find("h1")
+        )
+        title = _clean_text(title_element) if title_element is not None else ""
+        if not title:
+            raise RuntimeError(f"{self.source_name} article page has no title")
+
+        subtitle_element = (
+            header.select_one("h2.content-head__subtitle")
+            or header.find("h2")
+            or soup.select_one("h2.content-head__subtitle")
+        )
+        subtitle = (
+            _clean_text(subtitle_element) if subtitle_element is not None else ""
+        )
+
+        author_element = soup.select_one(".content-publication-data__from")
+        author = _clean_text(author_element) if author_element is not None else ""
+
+        date_element = soup.select_one(".content-publication-data__updated") or (
+            header.find("time")
+        )
+        published_text = (
+            _clean_text(date_element) if date_element is not None else ""
+        )
+
+        body = soup.select_one(".mc-article-body")
+        if body is None:
+            raise RuntimeError(
+                f"{self.source_name} article page has no mc-article-body"
+            )
+
+        for ignored in body.select(
+            '.content-ads, .entities, .share-bar, [aria-label="Publicidade"]'
+        ):
+            ignored.decompose()
+        for noise in body.find_all(["script", "style", "noscript"]):
+            noise.decompose()
+
+        body_markdown = _normalize_markdown(
+            markdownify(str(body), heading_style="ATX")
+        )
+        if not body_markdown:
+            raise RuntimeError(
+                f"{self.source_name} article page has empty main content"
+            )
+
+        sections = [f"# {title}"]
+        if subtitle:
+            sections.append(subtitle)
+        if author:
+            sections.append(author)
+        if published_text:
+            sections.append(published_text)
+        sections.append(body_markdown)
+        return "\n\n".join(sections)
 
     def _fetch_rendered_html(self, search_url: str, query: str) -> str:
         try:
@@ -116,3 +183,8 @@ class GloboSearchAdapter(ScraperNewsAdapter):
 def _clean_text(element: Tag) -> str:
     collapsed = re.sub(r"\s+", " ", element.get_text(" ", strip=True))
     return re.sub(r"\s+([,.!?;:])", r"\1", collapsed)
+
+
+def _normalize_markdown(text: str) -> str:
+    lines = [line.rstrip() for line in text.splitlines()]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()

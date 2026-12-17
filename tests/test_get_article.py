@@ -301,6 +301,47 @@ class GetArticleTests(unittest.TestCase):
         self.assertNotIn("Anúncio", result)
         self.assertNotIn("console.log", result)
 
+    @patch("src.adapters.scraper_news_adapter.urlopen")
+    def test_extracts_valor_economico_article_as_markdown(
+        self, mock_urlopen
+    ) -> None:
+        mock_urlopen.return_value = HtmlResponse(
+            """<html>
+              <div class="content-head">
+                <h1 class="content-head__title">Bolsas de NY saltam com techs</h1>
+                <h2 class="content-head__subtitle">Índices avançam em dia de liquidez baixa.</h2>
+              </div>
+              <p class="content-publication-data__from">Por Valor — São Paulo</p>
+              <p class="content-publication-data__updated">17/12/2026 19h55 Atualizado 17/12/2026 19h58</p>
+              <div class="mc-article-body">
+                <div class="mc-column content-text">
+                  <p>Primeiro parágrafo sobre os <strong>mercados</strong>.</p>
+                </div>
+                <div class="content-ads"><p>Anúncio Valor</p></div>
+                <div class="mc-column content-text">
+                  <p>Segundo parágrafo com <a href="https://example.com">link</a>.</p>
+                </div>
+              </div>
+            </html>""".encode()
+        )
+
+        result = get_article(
+            "https://valor.globo.com/financas/noticia/2026/12/17/bolsas-ny.ghtml"
+        )
+
+        self.assertEqual(
+            result,
+            (
+                "# Bolsas de NY saltam com techs\n\n"
+                "Índices avançam em dia de liquidez baixa.\n\n"
+                "Por Valor — São Paulo\n\n"
+                "17/12/2026 19h55 Atualizado 17/12/2026 19h58\n\n"
+                "Primeiro parágrafo sobre os **mercados**.\n\n"
+                "Segundo parágrafo com [link](https://example.com)."
+            ),
+        )
+        self.assertNotIn("Anúncio Valor", result)
+
     def test_rejects_invalid_url(self) -> None:
         with self.assertRaisesRegex(ValueError, "Invalid article URL"):
             get_article("not-a-url")

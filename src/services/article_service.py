@@ -10,6 +10,7 @@ from src.adapters import (
     InfoMoneyAdapter,
     MetropolesAdapter,
     ScraperNewsAdapter,
+    ValorEconomicoAdapter,
 )
 
 _ARTICLE_ADAPTERS: dict[str, Callable[[], ScraperNewsAdapter]] = {
@@ -19,6 +20,7 @@ _ARTICLE_ADAPTERS: dict[str, Callable[[], ScraperNewsAdapter]] = {
     "g1.globo.com": partial(G1Adapter, "g1"),
     "infomoney.com.br": InfoMoneyAdapter,
     "metropoles.com": MetropolesAdapter,
+    "valor.globo.com": ValorEconomicoAdapter,
 }
 
 
