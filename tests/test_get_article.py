@@ -249,6 +249,58 @@ class GetArticleTests(unittest.TestCase):
         self.assertNotIn("Continua depois da publicidade", result)
         self.assertNotIn("Se inscreva agora!", result)
 
+    @patch("src.adapters.metropoles_adapter.sync_playwright")
+    def test_extracts_metropoles_article_as_markdown(
+        self, mock_sync_playwright
+    ) -> None:
+        html = """<html>
+          <article>
+            <header>
+              <h1>Congresso derruba vetos e libera reajustes</h1>
+              <h2>Derrubada teve apoio do governo e impacto estimado em R$ 2,2 bilhões.</h2>
+              <div>
+                <div>
+                  <div><a href="https://www.metropoles.com/author/kevin-lima" rel="author">Kevin Lima</a></div>
+                  <div>17/12/2026 19:25<!-- -->, <span>atualizado <!-- -->17/12/2026 19:45</span></div>
+                </div>
+              </div>
+            </header>
+            <section>
+              <div class="conteudoNoticia_conteudoNoticia__7AnHz">
+                <p>Primeiro parágrafo da <strong>notícia</strong>.</p>
+                <div aria-label="Publicidade"><p>Anúncio</p></div>
+                <h2>Entenda os detalhes</h2>
+                <p>Segundo parágrafo com <a href="https://example.com">link</a>.</p>
+                <script>console.log("ignore")</script>
+              </div>
+            </section>
+          </article>
+        </html>"""
+        browser = (
+            mock_sync_playwright.return_value.__enter__.return_value.chromium.launch.return_value
+        )
+        page = browser.new_page.return_value
+        page.content.return_value = html
+
+        result = get_article(
+            "https://www.metropoles.com/brasil/congresso-derruba-vetos"
+        )
+
+        self.assertEqual(
+            result,
+            (
+                "# Congresso derruba vetos e libera reajustes\n\n"
+                "Derrubada teve apoio do governo e impacto estimado em R$ 2,2 bilhões.\n\n"
+                "Kevin Lima\n\n"
+                "17/12/2026 19:25, atualizado 17/12/2026 19:45\n\n"
+                "Primeiro parágrafo da **notícia**.\n\n"
+                "## Entenda os detalhes\n\n"
+                "Segundo parágrafo com [link](https://example.com)."
+            ),
+        )
+        self.assertNotIn("Anúncio", result)
+        self.assertNotIn("console.log", result)
+
     def test_rejects_invalid_url(self) -> None:
         with self.assertRaisesRegex(ValueError, "Invalid article URL"):
             get_article("not-a-url")

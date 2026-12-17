@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 from urllib.parse import urlencode, urlsplit
 
 from bs4 import BeautifulSoup, Tag
+from markdownify import markdownify
 from playwright.sync_api import (
     Error as PlaywrightError,
     TimeoutError as PlaywrightTimeoutError,
@@ -48,7 +49,11 @@ _PORTUGUESE_MONTHS = {
 class MetropolesAdapter(ScraperNewsAdapter):
     def search(self, query: str) -> list[NewsArticle]:
         search_url = f"{SEARCH_URL}?{urlencode({'q': query})}"
-        html = self._fetch_rendered_html(search_url, query)
+        html = self._fetch_rendered_html(
+            search_url,
+            "div.gsc-expansionArea div.gsc-result, div.gs-no-results-result",
+            f"search Metrópoles for {query!r}",
+        )
         expansion_area = BeautifulSoup(html, "html.parser").select_one(
             "div.gsc-expansionArea"
         )
@@ -95,23 +100,80 @@ class MetropolesAdapter(ScraperNewsAdapter):
         return articles
 
     def get_article(self, url: str) -> str:
-        return ""
+        html = self._fetch_rendered_html(
+            url,
+            'article div[class*="conteudoNoticia_conteudoNoticia"]',
+            f"fetch Metrópoles article {url!r}",
+        )
+        soup = BeautifulSoup(html, "html.parser")
+
+        body = soup.select_one(
+            'article div[class*="conteudoNoticia_conteudoNoticia"]'
+        )
+        if body is None:
+            raise RuntimeError("Metrópoles article page has no main content")
+
+        article = body.find_parent("article") or soup.find("article")
+        header = article.find("header") if article is not None else soup.find("header")
+        if header is None:
+            raise RuntimeError("Metrópoles article page has no article header")
+
+        title_element = header.find("h1")
+        title = _clean_text(title_element) if title_element is not None else ""
+        if not title:
+            raise RuntimeError("Metrópoles article page has no title")
+
+        subtitle_element = header.find("h2")
+        subtitle = (
+            _clean_text(subtitle_element) if subtitle_element is not None else ""
+        )
+
+        author_element = header.find("a", attrs={"rel": "author"})
+        author = _clean_text(author_element) if author_element is not None else ""
+
+        published_text = ""
+        if author_element is not None and author_element.parent is not None:
+            date_element = author_element.parent.find_next_sibling("div")
+            if date_element is not None:
+                published_text = _clean_text(date_element)
+
+        for ignored in body.select(
+            '[aria-label="Publicidade"], [data-gtm-action="share"], '
+            '[class*="publicidade"], [class*="Publicidade"], [class*="advertising"]'
+        ):
+            ignored.decompose()
+        for noise in body.find_all(["script", "style", "noscript"]):
+            noise.decompose()
+
+        body_markdown = _normalize_markdown(
+            markdownify(str(body), heading_style="ATX")
+        )
+        if not body_markdown:
+            raise RuntimeError("Metrópoles article page has empty main content")
+
+        sections = [f"# {title}"]
+        if subtitle:
+            sections.append(subtitle)
+        if author:
+            sections.append(author)
+        if published_text:
+            sections.append(published_text)
+        sections.append(body_markdown)
+        return "\n\n".join(sections)
 
     @staticmethod
-    def _fetch_rendered_html(search_url: str, query: str) -> str:
+    def _fetch_rendered_html(url: str, selector: str, purpose: str) -> str:
         try:
             with sync_playwright() as playwright:
                 browser = playwright.chromium.launch()
                 try:
                     page = browser.new_page()
                     page.goto(
-                        search_url,
+                        url,
                         wait_until="domcontentloaded",
                         timeout=PAGE_LOAD_TIMEOUT_MS,
                     )
-                    page.locator(
-                        "div.gsc-expansionArea div.gsc-result, div.gs-no-results-result"
-                    ).first.wait_for(
+                    page.locator(selector).first.wait_for(
                         state="attached",
                         timeout=RESULTS_TIMEOUT_MS,
                     )
@@ -119,13 +181,9 @@ class MetropolesAdapter(ScraperNewsAdapter):
                 finally:
                     browser.close()
         except PlaywrightTimeoutError as error:
-            raise RuntimeError(
-                f"Timed out waiting for Metrópoles search results for {query!r}"
-            ) from error
+            raise RuntimeError(f"Timed out waiting to {purpose}") from error
         except PlaywrightError as error:
-            raise RuntimeError(
-                f"Unable to render Metrópoles search results for {query!r}: {error}"
-            ) from error
+            raise RuntimeError(f"Unable to render page to {purpose}: {error}") from error
 
 
 def _split_snippet_date(snippet: str) -> tuple[datetime | str | None, str]:
@@ -185,3 +243,8 @@ def _strip_leading_ellipsis(text: str) -> str:
 def _clean_text(element: Tag) -> str:
     collapsed = re.sub(r"\s+", " ", element.get_text()).strip()
     return re.sub(r"\s+([,.!?;:])", r"\1", collapsed)
+
+
+def _normalize_markdown(text: str) -> str:
+    lines = [line.rstrip() for line in text.splitlines()]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
