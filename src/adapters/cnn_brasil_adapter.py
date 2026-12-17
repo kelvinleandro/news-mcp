@@ -1,7 +1,9 @@
+import re
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlencode
 
 from bs4 import BeautifulSoup
+from markdownify import markdownify
 from pydantic import ValidationError
 
 from src.adapters.scraper_news_adapter import ScraperNewsAdapter
@@ -66,7 +68,57 @@ class CnnBrasilAdapter(ScraperNewsAdapter):
         return articles
 
     def get_article(self, url: str) -> str:
-        return ""
+        html = self._fetch_html(url, f"fetch CNN Brasil article {url!r}")
+        soup = BeautifulSoup(html, "html.parser")
+
+        article_header = next(
+            (header for header in soup.find_all("header") if header.find("h1") is not None),
+            None,
+        )
+        if article_header is None:
+            raise RuntimeError("CNN Brasil article page has no article header")
+
+        title_element = article_header.find("h1")
+        title = title_element.get_text(" ", strip=True) if title_element else ""
+        if not title:
+            raise RuntimeError("CNN Brasil article page has no title")
+
+        subtitle_element = article_header.find("h2")
+        subtitle = (
+            subtitle_element.get_text(" ", strip=True)
+            if subtitle_element is not None
+            else ""
+        )
+
+        time_element = article_header.find("time")
+        published_text = (
+            re.sub(r"\s+", " ", time_element.get_text(" ", strip=True))
+            if time_element is not None
+            else ""
+        )
+
+        content = soup.find("div", attrs={"data-single-content": "true"})
+        if content is None:
+            raise RuntimeError("CNN Brasil article page has no main content")
+
+        for ignored in content.find_all(attrs={"aria-label": "Publicidade"}):
+            ignored.decompose()
+        for noise in content.find_all(["script", "style", "noscript"]):
+            noise.decompose()
+
+        body_markdown = _normalize_markdown(
+            markdownify(str(content), heading_style="ATX")
+        )
+        if not body_markdown:
+            raise RuntimeError("CNN Brasil article page has empty main content")
+
+        sections = [f"# {title}"]
+        if subtitle:
+            sections.append(subtitle)
+        if published_text:
+            sections.append(published_text)
+        sections.append(body_markdown)
+        return "\n\n".join(sections)
 
 
 def _parse_publication_date(value: str) -> datetime | str | None:
@@ -80,3 +132,8 @@ def _parse_publication_date(value: str) -> datetime | str | None:
     if published_at.tzinfo is None:
         return published_at.replace(tzinfo=_BRAZIL_TIMEZONE)
     return published_at
+
+
+def _normalize_markdown(text: str) -> str:
+    lines = [line.rstrip() for line in text.splitlines()]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()

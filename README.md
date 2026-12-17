@@ -28,6 +28,7 @@ An [MCP (Model Context Protocol)](https://modelcontextprotocol.io/) server built
 | `list_sources` | List the news sources available to this server.<br><br>Returns each supported source with its stable `id` and display `name`. Pass a returned ID to tools that require a source. |
 | `get_latest_news` | Fetch the latest news from one supported source.<br><br>Returns up to 20 items, newest first. Each item includes its title, URL, publication date in ISO 8601 format, and summary when available.<br><br>Fails if `source_id` is unsupported or if the source feed cannot be fetched or parsed. |
 | `search_news` | Search news across selected sources in parallel.<br><br>Returns matching items with title, URL, publication date (ISO 8601 or relative text when available), and summary when available.<br><br>Fails if the query is empty, no source IDs are provided, a source is unsupported, or a search page cannot be fetched or parsed. |
+| `get_article` | Extract the full content of a news article as Markdown.<br><br>Returns a Markdown string containing the article's title, subtitle and publication date when available, followed by the main body content.<br><br>Fails if the URL is invalid, its portal does not support article extraction yet, or the article page cannot be fetched or parsed. |
 
 <!-- NEWS_TOOLS_END -->
 

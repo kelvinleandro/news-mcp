@@ -1,0 +1,31 @@
+from collections.abc import Callable
+from urllib.parse import urlsplit
+
+from src.adapters import CnnBrasilAdapter, ScraperNewsAdapter
+
+_ARTICLE_ADAPTERS: dict[str, Callable[[], ScraperNewsAdapter]] = {
+    "cnnbrasil.com.br": CnnBrasilAdapter,
+}
+
+
+def get_article(url: str) -> str:
+    cleaned_url = url.strip()
+    parsed = urlsplit(cleaned_url)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        raise ValueError(f"Invalid article URL: {url!r}")
+
+    hostname = parsed.hostname.casefold()
+    adapter_factory = next(
+        (
+            factory
+            for domain, factory in _ARTICLE_ADAPTERS.items()
+            if hostname == domain or hostname.endswith(f".{domain}")
+        ),
+        None,
+    )
+    if adapter_factory is None:
+        raise ValueError(
+            f"Article extraction is not implemented for URL host '{hostname}'"
+        )
+
+    return adapter_factory().get_article(cleaned_url)
