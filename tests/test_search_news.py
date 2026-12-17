@@ -316,12 +316,6 @@ class SearchNewsTests(unittest.TestCase):
             },
         )
         self.assertIsInstance(InfoMoneyAdapter(), ScraperNewsAdapter)
-        self.assertEqual(
-            InfoMoneyAdapter().get_article(
-                "https://www.infomoney.com.br/mercados/minidolar-wdof27/"
-            ),
-            "",
-        )
 
     @patch("src.adapters.globo_search_adapter.sync_playwright")
     def test_searches_valor_economico_articles(self, mock_sync_playwright) -> None:

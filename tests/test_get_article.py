@@ -207,6 +207,48 @@ class GetArticleTests(unittest.TestCase):
         self.assertNotIn("Anúncio G1", result)
         self.assertNotIn("console.log", result)
 
+    @patch("src.adapters.scraper_news_adapter.urlopen")
+    def test_extracts_infomoney_article_as_markdown(self, mock_urlopen) -> None:
+        mock_urlopen.return_value = HtmlResponse(
+            """<html>
+              <div data-ds-component="article-title">
+                <div>
+                  <h1>FII tem cotas bloqueadas por ordem judicial</h1>
+                  <div>Operações do fundo foram suspensas após comunicação da CVM.</div>
+                </div>
+              </div>
+              <div data-ds-component="author-small">
+                <span>Vinicius Alves</span>
+                <time>17/12/2026 13h29</time>
+                <span>•</span>
+                <time>Atualizado 5 horas atrás</time>
+              </div>
+              <article data-ds-component="article" class="im-article">
+                <p>Primeiro parágrafo sobre o <strong>SEQR11</strong>.</p>
+                <div data-ds-component="ad">Continua depois da publicidade</div>
+                <div class="cta-middle">Se inscreva agora!</div>
+                <p>Segundo parágrafo com <a href="https://example.com">link</a>.</p>
+              </article>
+            </html>""".encode()
+        )
+
+        result = get_article(
+            "https://www.infomoney.com.br/onde-investir/fii-tem-cotas-bloqueadas/"
+        )
+
+        self.assertEqual(
+            result,
+            (
+                "# FII tem cotas bloqueadas por ordem judicial\n\n"
+                "Operações do fundo foram suspensas após comunicação da CVM.\n\n"
+                "Vinicius Alves 17/12/2026 13h29 • Atualizado 5 horas atrás\n\n"
+                "Primeiro parágrafo sobre o **SEQR11**.\n\n"
+                "Segundo parágrafo com [link](https://example.com)."
+            ),
+        )
+        self.assertNotIn("Continua depois da publicidade", result)
+        self.assertNotIn("Se inscreva agora!", result)
+
     def test_rejects_invalid_url(self) -> None:
         with self.assertRaisesRegex(ValueError, "Invalid article URL"):
             get_article("not-a-url")
