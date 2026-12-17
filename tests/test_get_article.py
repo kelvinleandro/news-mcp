@@ -122,6 +122,48 @@ class GetArticleTests(unittest.TestCase):
         )
         self.assertNotIn(".articleContent", result)
 
+    @patch("src.adapters.scraper_news_adapter.urlopen")
+    def test_extracts_folha_spaulo_article_as_markdown(self, mock_urlopen) -> None:
+        mock_urlopen.return_value = HtmlResponse(
+            """<html>
+              <article>
+                <div class="c-content-head">
+                  <h1 class="c-content-head__title">Lula confirma ministro da Defesa</h1>
+                  <h2 class="c-content-head__subtitle">Anúncio ocorreu nesta quinta-feira.</h2>
+                </div>
+                <div class="c-signature">
+                  <strong class="c-signature__author"><a href="/a1">Caio Spechoto</a></strong>
+                  <strong class="c-signature__author"><a href="/a2">Mariana Brasil</a></strong>
+                </div>
+                <time class="c-more-options__published-date">17.dez.2026 às 10h08</time>
+                <div class="c-news__body">
+                  <p>Primeiro parágrafo com <strong>destaque</strong>.</p>
+                  <div class="c-advertising c-advertising--300x250 rs_skip"><p>Publicidade indesejada</p></div>
+                  <div class="player_dynad_tv rs_skip"><p>Player</p></div>
+                  <p>Segundo parágrafo com <a href="https://example.com">link</a>.</p>
+                </div>
+              </article>
+            </html>""".encode()
+        )
+
+        result = get_article(
+            "https://www1.folha.uol.com.br/poder/2026/12/lula-confirma.shtml"
+        )
+
+        self.assertEqual(
+            result,
+            (
+                "# Lula confirma ministro da Defesa\n\n"
+                "Anúncio ocorreu nesta quinta-feira.\n\n"
+                "Caio Spechoto, Mariana Brasil\n\n"
+                "17.dez.2026 às 10h08\n\n"
+                "Primeiro parágrafo com **destaque**.\n\n"
+                "Segundo parágrafo com [link](https://example.com)."
+            ),
+        )
+        self.assertNotIn("Publicidade indesejada", result)
+        self.assertNotIn("Player", result)
+
     def test_rejects_invalid_url(self) -> None:
         with self.assertRaisesRegex(ValueError, "Invalid article URL"):
             get_article("not-a-url")

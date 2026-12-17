@@ -275,12 +275,6 @@ class SearchNewsTests(unittest.TestCase):
             {"q": ["estados unidos"], "site": ["todos"]},
         )
         self.assertIsInstance(FolhaSPauloAdapter(), ScraperNewsAdapter)
-        self.assertEqual(
-            FolhaSPauloAdapter().get_article(
-                "https://www1.folha.uol.com.br/noticia.shtml"
-            ),
-            "",
-        )
 
     @patch("src.adapters.scraper_news_adapter.urlopen")
     def test_searches_infomoney_articles(self, mock_urlopen) -> None:

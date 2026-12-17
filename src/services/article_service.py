@@ -4,12 +4,14 @@ from urllib.parse import urlsplit
 from src.adapters import (
     CnnBrasilAdapter,
     DiarioDoNordesteAdapter,
+    FolhaSPauloAdapter,
     ScraperNewsAdapter,
 )
 
 _ARTICLE_ADAPTERS: dict[str, Callable[[], ScraperNewsAdapter]] = {
     "cnnbrasil.com.br": CnnBrasilAdapter,
     "diariodonordeste.verdesmares.com.br": DiarioDoNordesteAdapter,
+    "folha.uol.com.br": FolhaSPauloAdapter,
 }
 
 
