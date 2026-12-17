@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 from urllib.parse import urlencode, urljoin
 
 from bs4 import BeautifulSoup
+from markdownify import markdownify
 from pydantic import ValidationError
 
 from src.adapters.scraper_news_adapter import ScraperNewsAdapter
@@ -103,7 +104,54 @@ class DiarioDoNordesteAdapter(ScraperNewsAdapter):
         return articles
 
     def get_article(self, url: str) -> str:
-        return ""
+        html = self._fetch_html(url, f"fetch Diário do Nordeste article {url!r}")
+        soup = BeautifulSoup(html, "html.parser")
+
+        article_section = soup.find("section", attrs={"articlepreview": True})
+        if article_section is None:
+            raise RuntimeError(
+                "Diário do Nordeste article page has no articlepreview section"
+            )
+
+        title_element = article_section.select_one("h1.articleHeading") or (
+            article_section.find("h1")
+        )
+        title = title_element.get_text(" ", strip=True) if title_element else ""
+        if not title:
+            raise RuntimeError("Diário do Nordeste article page has no title")
+
+        lead_element = article_section.select_one("p.articleLead")
+        lead = (
+            lead_element.get_text(" ", strip=True)
+            if lead_element is not None
+            else ""
+        )
+
+        metadata_lines = _extract_metadata_lines(title_element)
+
+        content = article_section.select_one("div.articleContent")
+        if content is None:
+            raise RuntimeError("Diário do Nordeste article page has no main content")
+
+        for ignored in content.find_all(attrs={"aria-label": "Publicidade"}):
+            ignored.decompose()
+        for noise in content.find_all(["script", "style", "noscript"]):
+            noise.decompose()
+
+        body_markdown = _normalize_markdown(
+            markdownify(str(content), heading_style="ATX")
+        )
+        if not body_markdown:
+            raise RuntimeError(
+                "Diário do Nordeste article page has empty main content"
+            )
+
+        sections = [f"# {title}"]
+        if lead:
+            sections.append(lead)
+        sections.extend(metadata_lines)
+        sections.append(body_markdown)
+        return "\n\n".join(sections)
 
 
 def _parse_portuguese_date(value: str) -> datetime | None:
@@ -127,3 +175,32 @@ def _parse_portuguese_date(value: str) -> datetime | None:
         )
     except ValueError:
         return None
+
+
+def _extract_metadata_lines(title_element) -> list[str]:
+    title_block = title_element.parent
+    header_column = title_block.parent if title_block is not None else None
+    if header_column is None:
+        return []
+
+    sibling_divs = [
+        child
+        for child in header_column.find_all("div", recursive=False)
+        if child is not title_block
+    ]
+    if not sibling_divs:
+        return []
+
+    metadata_container = sibling_divs[0]
+    inner_divs = metadata_container.find_all("div", recursive=False)
+    lines = []
+    for div in inner_divs:
+        text = re.sub(r"\s+", " ", div.get_text(" ", strip=True)).strip()
+        if text:
+            lines.append(text)
+    return lines
+
+
+def _normalize_markdown(text: str) -> str:
+    lines = [line.rstrip() for line in text.splitlines()]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()

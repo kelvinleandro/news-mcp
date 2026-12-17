@@ -1,10 +1,15 @@
 from collections.abc import Callable
 from urllib.parse import urlsplit
 
-from src.adapters import CnnBrasilAdapter, ScraperNewsAdapter
+from src.adapters import (
+    CnnBrasilAdapter,
+    DiarioDoNordesteAdapter,
+    ScraperNewsAdapter,
+)
 
 _ARTICLE_ADAPTERS: dict[str, Callable[[], ScraperNewsAdapter]] = {
     "cnnbrasil.com.br": CnnBrasilAdapter,
+    "diariodonordeste.verdesmares.com.br": DiarioDoNordesteAdapter,
 }
 
 

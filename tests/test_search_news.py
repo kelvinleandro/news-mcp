@@ -128,10 +128,6 @@ class SearchNewsTests(unittest.TestCase):
     def test_adapter_implements_scraper_news_adapter(self) -> None:
         adapter = DiarioDoNordesteAdapter()
         self.assertIsInstance(adapter, ScraperNewsAdapter)
-        self.assertEqual(
-            adapter.get_article("https://diariodonordeste.verdesmares.com.br/noticia"),
-            "",
-        )
 
     @patch("src.adapters.scraper_news_adapter.urlopen")
     def test_searches_cnn_brasil_articles(self, mock_urlopen) -> None:
